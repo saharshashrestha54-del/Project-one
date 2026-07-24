@@ -1,0 +1,524 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model tenants {
+  id                       Int               @id @default(autoincrement())
+  name                     String            @db.VarChar(100)
+  created_at               DateTime?         @default(now()) @db.Timestamp(6)
+  address                  String?           @db.VarChar(255)
+  location                 String?           @db.VarChar(100)
+  pan_number               String?           @db.VarChar(50)
+  ward_registration_number String?           @db.VarChar(50)
+  ssf_number               String?           @db.VarChar(50)
+  pf_number                String?           @db.VarChar(50)
+  allowance_types          allowance_types[]
+  branches                 branches[]
+  employee_groups          employee_groups[]
+  employees                employees[]
+  leave_types              leave_types[]
+  payroll_runs             payroll_runs[]
+  public_holidays          public_holidays[]
+  shifts                   shifts[]
+  users                    users[]
+}
+
+model branches {
+  id                       Int                 @id @default(autoincrement())
+  tenant_id                Int
+  name                     String              @db.VarChar(100)
+  created_at               DateTime?           @default(now()) @db.Timestamp(6)
+  ward_registration_number String?             @db.VarChar(50)
+  tenant                   tenants             @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+  departments              departments[]
+  employees                employees[]
+  user_branch_roles        user_branch_roles[]
+}
+
+model departments {
+  id                Int                 @id @default(autoincrement())
+  branch_id         Int
+  name              String              @db.VarChar(100)
+  created_at        DateTime?           @default(now()) @db.Timestamp(6)
+  branch            branches            @relation(fields: [branch_id], references: [id], onDelete: Cascade)
+  employees         employees[]
+  user_branch_roles user_branch_roles[]
+}
+
+model user_branch_roles {
+  id            Int          @id @default(autoincrement())
+  user_id       Int
+  branch_id     Int
+  department_id Int?
+  created_at    DateTime?    @default(now()) @db.Timestamp(6)
+  role          Role
+  branch        branches     @relation(fields: [branch_id], references: [id], onDelete: Cascade)
+  department    departments? @relation(fields: [department_id], references: [id], onDelete: Cascade)
+  user          users        @relation(fields: [user_id], references: [id], onDelete: Cascade)
+}
+
+model audit_logs {
+  id           Int       @id @default(autoincrement())
+  action       String    @db.VarChar(100)
+  entity       String    @db.VarChar(50)
+  entity_id    Int?
+  performed_by Int?
+  metadata     Json?
+  created_at   DateTime? @default(now()) @db.Timestamp(6)
+  users        users?    @relation(fields: [performed_by], references: [id], onUpdate: NoAction)
+
+  @@index([performed_by])
+  @@index([created_at])
+  @@index([entity])
+}
+
+model deductions {
+  id            Int        @id @default(autoincrement())
+  employee_id   Int?
+  name          String     @db.VarChar(100)
+  type          String     @db.VarChar(50)
+  amount        Decimal    @db.Decimal(12, 2)
+  is_percentage Boolean?   @default(false)
+  is_active     Boolean?   @default(true)
+  created_at    DateTime?  @default(now()) @db.Timestamp(6)
+  employees     employees? @relation(fields: [employee_id], references: [id], onDelete: Cascade)
+}
+
+model employees {
+  id                         Int                      @id @default(autoincrement())
+  tenant_id                  Int
+  branch_id                  Int
+  department_id              Int
+  phone                      String?                  @db.VarChar(20)
+  position                   String                   @db.VarChar(100)
+  basic_salary               Decimal                  @db.Decimal(12, 2)
+  bank_account               String?                  @db.VarChar(50)
+  bank_name                  String?                  @db.VarChar(100)
+  is_active                  Boolean?                 @default(true)
+  join_date                  DateTime                 @db.Date
+  created_at                 DateTime?                @default(now()) @db.Timestamp(6)
+  updated_at                 DateTime?                @default(now()) @db.Timestamp(6)
+  user_id                    Int?                     @unique
+  termination_date           DateTime?                @db.Date
+  termination_reason         String?
+  personal_email             String?                  @db.VarChar(100)
+  personal_phone             String?                  @db.VarChar(20)
+  nid_image                  String?
+  nagrikta_image             String?
+  pan_image                  String?
+  driver_license_image       String?
+  passport_image             String?
+  emergency_contact_name     String?                  @db.VarChar(100)
+  emergency_contact_phone    String?                  @db.VarChar(20)
+  emergency_contact_relation String?                  @db.VarChar(50)
+  cit_contribution_amount    Decimal?                 @default(0) @db.Decimal(12, 2)
+  cit_number                 String?                  @db.VarChar(50)
+  pan_number                 String?                  @db.VarChar(50)
+  contract_document          String?
+  contract_type              String                   @db.VarChar(50)
+  custom_clock_in            String?                  @db.VarChar(10)
+  custom_clock_out           String?                  @db.VarChar(10)
+  date_of_birth              DateTime?                @db.Date
+  profile_picture            String?
+  qualification_certificate  String?
+  qualification_document     String?
+  shift_id                   Int?
+  ssf_number                 String?                  @db.VarChar(50)
+  pf_number                  String?                  @db.VarChar(50)
+  voluntary_pf               Boolean?                 @default(false)
+  attendance                 attendance[]
+  deductions                 deductions[]
+  employee_allowances        employee_allowances[]
+  employee_group_members     employee_group_members[]
+  branch                     branches                 @relation(fields: [branch_id], references: [id], onDelete: Cascade)
+  department                 departments              @relation(fields: [department_id], references: [id], onDelete: Cascade)
+  shift                      shifts?                  @relation(fields: [shift_id], references: [id])
+  tenant                     tenants                  @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+  users                      users?                   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  leave_balances             leave_balances[]
+  leave_requests             leave_requests[]         @relation("leave_employee")
+  leave_requests_handover    leave_requests[]         @relation("leave_handover_employee")
+  leave_settlements          leave_settlements[]
+  payslips                   payslips[]
+  salary_payments            salary_payments[]
+  salary_history             salary_history[]
+}
+
+model leave_types {
+  id                 Int                 @id @default(autoincrement())
+  tenant_id          Int
+  name               String              @db.VarChar(100)
+  description        String?
+  is_paid            Boolean             @default(true)
+  paid_type          String              @default("FULL") @db.VarChar(20)
+  allow_encashment   Boolean?            @default(false)
+  year_end_policy    String?             @default("LAPSE") @db.VarChar(20)
+  max_carry_forward  Int?                @default(0)
+  max_encash_days    Int?                @default(0)
+  encash_min_balance Int?                @default(0)
+  is_deleted         Boolean?            @default(false)
+  deleted_by         Int?
+  deleted_at         DateTime?           @db.Timestamp(6)
+  created_at         DateTime?           @default(now()) @db.Timestamp(6)
+  leave_balances     leave_balances[]
+  leave_requests     leave_requests[]
+  leave_settlements  leave_settlements[]
+  tenant             tenants             @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+}
+
+model employee_groups {
+  id          Int                      @id @default(autoincrement())
+  tenant_id   Int
+  name        String                   @db.VarChar(100)
+  description String?
+  created_by  Int?
+  is_deleted  Boolean?                 @default(false)
+  deleted_by  Int?
+  deleted_at  DateTime?                @db.Timestamp(6)
+  created_at  DateTime?                @default(now()) @db.Timestamp(6)
+  updated_at  DateTime?                @default(now()) @db.Timestamp(6)
+  shift_id        Int?
+  members         employee_group_members[]
+  public_holidays public_holidays[]
+  creator         users?                   @relation(fields: [created_by], references: [id])
+  shift           shifts?                  @relation(fields: [shift_id], references: [id])
+  tenant          tenants                  @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+}
+
+model employee_group_members {
+  id          Int             @id @default(autoincrement())
+  group_id    Int
+  employee_id Int
+  added_at    DateTime?       @default(now()) @db.Timestamp(6)
+  employee    employees       @relation(fields: [employee_id], references: [id], onDelete: Cascade)
+  group       employee_groups @relation(fields: [group_id], references: [id], onDelete: Cascade)
+
+  @@unique([group_id, employee_id])
+}
+
+model leave_balances {
+  id              Int         @id @default(autoincrement())
+  employee_id     Int
+  leave_type_id   Int
+  year            Int
+  total_allocated Decimal     @default(0) @db.Decimal(5, 1)
+  used            Decimal     @default(0) @db.Decimal(5, 1)
+  carried_forward Decimal     @default(0) @db.Decimal(5, 1)
+  created_at      DateTime?   @default(now()) @db.Timestamp(6)
+  updated_at      DateTime?   @default(now()) @db.Timestamp(6)
+  employee        employees   @relation(fields: [employee_id], references: [id], onDelete: Cascade)
+  leave_type      leave_types @relation(fields: [leave_type_id], references: [id], onDelete: Cascade)
+
+  @@unique([employee_id, leave_type_id, year])
+  @@index([employee_id])
+  @@index([employee_id, year])
+  @@index([leave_type_id])
+}
+
+model public_holidays {
+  id         Int              @id @default(autoincrement())
+  tenant_id  Int
+  name       String           @db.VarChar(150)
+  date       DateTime         @db.Date
+  is_deleted Boolean?         @default(false)
+  deleted_by Int?
+  deleted_at DateTime?        @db.Timestamp(6)
+  created_at DateTime?        @db.Timestamp(6) @default(now())
+  group_id   Int?
+  group      employee_groups? @relation(fields: [group_id], references: [id], onDelete: Cascade)
+  tenant     tenants          @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+}
+
+model leave_settlements {
+  id                  Int           @id @default(autoincrement())
+  tenant_id           Int
+  employee_id         Int
+  leave_type_id       Int
+  fiscal_year         String        @db.VarChar(20)
+  total_allocated     Decimal       @db.Decimal(5, 1)
+  total_used          Decimal       @db.Decimal(5, 1)
+  remaining_balance   Decimal       @db.Decimal(5, 1)
+  action              String        @db.VarChar(20)
+  encash_days         Decimal?      @default(0) @db.Decimal(5, 1)
+  carry_forward_days  Decimal?      @default(0) @db.Decimal(5, 1)
+  lapsed_days         Decimal?      @default(0) @db.Decimal(5, 1)
+  encash_amount       Decimal?      @default(0) @db.Decimal(12, 2)
+  encash_rate_per_day Decimal?      @default(0) @db.Decimal(12, 2)
+  payroll_run_id      Int?
+  is_deleted          Boolean?      @default(false)
+  deleted_by          Int?
+  deleted_at          DateTime?     @db.Timestamp(6)
+  status              String        @default("DRAFT") @db.VarChar(20)
+  submitted_by        Int?
+  approved_by         Int?
+  submitted_at        DateTime?     @db.Timestamp(6)
+  processed_at        DateTime?     @db.Timestamp(6)
+  admin_note          String?
+  created_at          DateTime?     @default(now()) @db.Timestamp(6)
+  updated_at          DateTime?     @default(now()) @db.Timestamp(6)
+  month               String        @default("YEARLY") @db.VarChar(20)
+  approver            users?        @relation("settlement_approver", fields: [approved_by], references: [id])
+  employee            employees     @relation(fields: [employee_id], references: [id], onDelete: Cascade)
+  leave_type          leave_types   @relation(fields: [leave_type_id], references: [id], onDelete: Cascade)
+  payroll_run         payroll_runs? @relation(fields: [payroll_run_id], references: [id], onDelete: Cascade)
+  submitter           users?        @relation("settlement_submitter", fields: [submitted_by], references: [id])
+
+  @@unique([employee_id, leave_type_id, fiscal_year, month])
+  @@index([employee_id])
+  @@index([employee_id, fiscal_year, month])
+  @@index([status])
+  @@index([fiscal_year])
+}
+
+model leave_requests {
+  id                      Int          @id @default(autoincrement())
+  employee_id             Int
+  start_date              DateTime     @db.Date
+  end_date                DateTime     @db.Date
+  reason                  String
+  status                  String       @default("PENDING") @db.VarChar(30)
+  handover_to_employee_id Int?
+  handover_notes          String?
+  applied_at              DateTime?    @default(now()) @db.Timestamp(6)
+  cancelled_at            DateTime?    @db.Timestamp(6)
+  days_requested          Decimal      @db.Decimal(5, 1)
+  dept_head_id            Int?
+  dept_head_note          String?
+  dept_head_reviewed_at   DateTime?    @db.Timestamp(6)
+  dept_head_status        String       @default("PENDING") @db.VarChar(20)
+  duration_type           String       @default("FULL_DAY") @db.VarChar(20)
+  half_day_period         String?      @db.VarChar(20)
+  hr_note                 String?
+  hr_reviewed_at          DateTime?    @db.Timestamp(6)
+  hr_reviewer_id          Int?
+  hr_status               String       @default("PENDING") @db.VarChar(20)
+  is_extra                Boolean      @default(false)
+  leave_type_id           Int?
+  dept_head               users?       @relation("leave_dept_head_reviewer", fields: [dept_head_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  employee                employees    @relation("leave_employee", fields: [employee_id], references: [id], onDelete: Cascade)
+  handover_employee       employees?   @relation("leave_handover_employee", fields: [handover_to_employee_id], references: [id])
+  hr_reviewer             users?       @relation("leave_hr_reviewer", fields: [hr_reviewer_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  leave_type              leave_types? @relation(fields: [leave_type_id], references: [id])
+
+  @@index([employee_id])
+  @@index([status])
+  @@index([employee_id, status], map: "idx_leave_requests_employee_pending")
+  @@index([employee_id, status], map: "idx_leave_requests_employee_status")
+}
+
+model allowance_types {
+  id                  Int                   @id @default(autoincrement())
+  tenant_id           Int
+  name                String                @db.VarChar(100)
+  description         String?
+  is_taxable          Boolean               @default(true)
+  is_percentage       Boolean               @default(false)
+  is_active           Boolean               @default(true)
+  is_deleted          Boolean               @default(false)
+  deleted_by          Int?
+  deleted_at          DateTime?             @db.Timestamp(6)
+  created_at          DateTime?             @default(now()) @db.Timestamp(6)
+  updated_at          DateTime?             @default(now()) @db.Timestamp(6)
+  tenant              tenants               @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+  employee_allowances employee_allowances[]
+
+  @@index([tenant_id])
+}
+
+model payroll_runs {
+  id                Int                 @id @default(autoincrement())
+  tenant_id         Int
+  period            String              @db.VarChar(50)
+  month             Int
+  year              Int
+  status            String?             @default("DRAFT") @db.VarChar(30)
+  total_gross       Decimal?            @default(0) @db.Decimal(14, 2)
+  total_net         Decimal?            @default(0) @db.Decimal(14, 2)
+  total_tax         Decimal?            @default(0) @db.Decimal(14, 2)
+  notes             String?
+  created_at        DateTime?           @default(now()) @db.Timestamp(6)
+  updated_at        DateTime?           @default(now()) @db.Timestamp(6)
+  deleted_at        DateTime?           @db.Timestamp(6)
+  deleted_by        Int?
+  employee_count    Int?                @default(0)
+  finalized_at      DateTime?           @db.Timestamp(6)
+  finalized_by      Int?
+  generated_by      Int?
+  is_active         Boolean?            @default(true)
+  is_deleted        Boolean?            @default(false)
+  terminated_at     DateTime?           @db.Timestamp(6)
+  terminated_by     Int?
+  total_cit         Decimal?            @default(0) @db.Decimal(14, 2)
+  total_ssf         Decimal?            @default(0) @db.Decimal(14, 2)
+  leave_settlements leave_settlements[]
+  tenant            tenants             @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+  payslips          payslips[]
+
+  @@unique([tenant_id, month, year])
+}
+
+model payslips {
+  id                 Int          @id @default(autoincrement())
+  payroll_run_id     Int
+  employee_id        Int
+  basic_salary       Decimal      @db.Decimal(12, 2)
+  gross_salary       Decimal      @db.Decimal(12, 2)
+  total_deductions   Decimal      @db.Decimal(12, 2)
+  tax_amount         Decimal      @db.Decimal(12, 2)
+  net_salary         Decimal      @db.Decimal(12, 2)
+  created_at         DateTime?    @default(now()) @db.Timestamp(6)
+  absent_days        Int?         @default(0)
+  absent_deduction   Decimal?     @default(0) @db.Decimal(12, 2)
+  allowances         Decimal?     @default(0) @db.Decimal(12, 2)
+  cit_amount         Decimal?     @default(0) @db.Decimal(12, 2)
+  is_manual_override Boolean?     @default(false)
+  leave_encashment   Decimal?     @default(0) @db.Decimal(12, 2)
+  other_deductions   Decimal?     @default(0) @db.Decimal(12, 2)
+  override_notes     String?
+  sst_amount         Decimal?     @default(0) @db.Decimal(12, 2)
+  ssf_employee       Decimal?     @default(0) @db.Decimal(12, 2)
+  ssf_employer       Decimal?     @default(0) @db.Decimal(12, 2)
+  pf_employee        Decimal?     @default(0) @db.Decimal(12, 2)
+  pf_employer        Decimal?     @default(0) @db.Decimal(12, 2)
+  status             String?      @default("DRAFT") @db.VarChar(20)
+  updated_at         DateTime?    @default(now()) @db.Timestamp(6)
+  employee           employees    @relation(fields: [employee_id], references: [id], onDelete: Cascade)
+  payroll_run        payroll_runs @relation(fields: [payroll_run_id], references: [id], onDelete: Cascade)
+
+  @@unique([payroll_run_id, employee_id])
+}
+
+model salary_payments {
+  id                Int       @id @default(autoincrement())
+  employee_id       Int
+  month             Int
+  year              Int
+  amount            Decimal   @db.Decimal(12, 2)
+  tax_amount        Decimal?  @default(0) @db.Decimal(12, 2)
+  deductions_amount Decimal?  @default(0) @db.Decimal(12, 2)
+  net_amount        Decimal?  @default(0) @db.Decimal(12, 2)
+  status            String?   @default("PENDING") @db.VarChar(20)
+  notes             String?
+  paid_at           DateTime? @db.Timestamp(6)
+  created_at        DateTime? @default(now()) @db.Timestamp(6)
+  updated_at        DateTime? @default(now()) @db.Timestamp(6)
+  employees         employees @relation(fields: [employee_id], references: [id], onDelete: Cascade)
+
+  @@unique([employee_id, month, year])
+}
+
+model users {
+  id                           Int                 @id @default(autoincrement())
+  tenant_id                    Int?
+  name                         String              @db.VarChar(100)
+  email                        String              @unique @db.VarChar(100)
+  password                     String              @db.VarChar(255)
+  created_at                   DateTime?           @default(now()) @db.Timestamp(6)
+  updated_at                   DateTime?           @default(now()) @db.Timestamp(6)
+  password_history             String[]            @default([])
+  password_expires_at          DateTime?           @default(dbgenerated("(now() + '90 days'::interval)")) @db.Timestamp(6)
+  is_active                    Boolean?            @default(true)
+  date_format                  String?             @default("AD") @db.VarChar(10)
+  token_version                Int                 @default(0)
+  role                         Role?               @default(EMPLOYEE)
+  failed_login_attempts        Int                 @default(0)
+  locked_until                 DateTime?           @db.Timestamp(6)
+  mfa_enabled                  Boolean             @default(false)
+  mfa_secret                   String?
+  is_verified                  Boolean             @default(true)
+  audit_logs                   audit_logs[]
+  employee_groups              employee_groups[]
+  employees                    employees?
+  leave_dept_head_reviews      leave_requests[]    @relation("leave_dept_head_reviewer")
+  leave_hr_reviews             leave_requests[]    @relation("leave_hr_reviewer")
+  leave_settlement_approvals   leave_settlements[] @relation("settlement_approver")
+  leave_settlement_submissions leave_settlements[] @relation("settlement_submitter")
+  user_branch_roles            user_branch_roles[]
+  tenant                       tenants?            @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+}
+
+model system_settings {
+  key        String    @id @db.VarChar(50)
+  value      Json
+  updated_at DateTime? @default(now()) @db.Timestamp(6)
+}
+
+model attendance {
+  id               Int       @id @default(autoincrement())
+  employee_id      Int
+  clock_in         DateTime  @default(now()) @db.Timestamp(6)
+  clock_out        DateTime? @db.Timestamp(6)
+  date             DateTime  @default(dbgenerated("CURRENT_DATE")) @db.Date
+  hours_worked     Decimal?  @db.Decimal(5, 2)
+  auto_clocked_out Boolean?  @default(false)
+  employee         employees @relation(fields: [employee_id], references: [id], onDelete: Cascade)
+
+  @@unique([employee_id, date])
+}
+
+model shifts {
+  id              Int               @id @default(autoincrement())
+  tenant_id       Int
+  name            String            @db.VarChar(50)
+  start_time      String            @db.VarChar(10)
+  end_time        String            @db.VarChar(10)
+  is_deleted      Boolean?          @default(false)
+  deleted_by      Int?
+  deleted_at      DateTime?         @db.Timestamp(6)
+  created_at      DateTime?         @default(now()) @db.Timestamp(6)
+  updated_at      DateTime?         @default(now()) @db.Timestamp(6)
+  employee_groups employee_groups[]
+  employees       employees[]
+  tenant          tenants           @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+}
+
+model employee_allowances {
+  id                Int             @id @default(autoincrement())
+  employee_id       Int
+  allowance_type_id Int
+  amount            Decimal         @db.Decimal(12, 2)
+  is_active         Boolean         @default(true)
+  is_recurring      Boolean         @default(true)
+  created_at        DateTime?       @default(now()) @db.Timestamp(6)
+  updated_at        DateTime?       @default(now()) @db.Timestamp(6)
+  allowance_type    allowance_types @relation(fields: [allowance_type_id], references: [id], onDelete: Cascade)
+  employee          employees       @relation(fields: [employee_id], references: [id], onDelete: Cascade)
+
+  @@unique([employee_id, allowance_type_id])
+}
+
+model registration_otps {
+  id         Int      @id @default(autoincrement())
+  email      String   @unique @db.VarChar(100)
+  otp        String   @db.VarChar(255)
+  expires_at DateTime @db.Timestamp(6)
+  data       Json
+  created_at DateTime @default(now()) @db.Timestamp(6)
+  attempts   Int      @default(0)
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  HR
+  DEPARTMENT_HEAD
+  EMPLOYEE
+}
+
+model salary_history {
+  id             Int       @id @default(autoincrement())
+  employee_id    Int
+  basic_salary   Decimal   @db.Decimal(12, 2)
+  increment_date DateTime  @db.Date
+  reason         String?   @db.VarChar(255)
+  notes          String?   @db.Text
+  created_at     DateTime? @default(now()) @db.Timestamp(6)
+  employee       employees @relation(fields: [employee_id], references: [id], onDelete: Cascade)
+
+  @@index([employee_id])
+}

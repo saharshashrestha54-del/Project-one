@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "registration_otps" ADD COLUMN     "attempts" INTEGER NOT NULL DEFAULT 0,
+ALTER COLUMN "otp" SET DATA TYPE VARCHAR(255);

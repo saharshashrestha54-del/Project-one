@@ -1,0 +1,17 @@
+node_modules
+# Keep environment variables out of version control
+.env
+
+/generated/prisma
+
+/src/generated/prisma
+
+# Test result files and reports
+/test-results/*.json
+/test-results/*.html
+*.lcov
+.nyc_output
+
+# Logs
+logs/
+*.log

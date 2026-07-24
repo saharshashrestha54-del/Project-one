@@ -1,0 +1,2 @@
+# This file ensures the test-results directory is tracked by git
+# Dredd test reports will be written here
